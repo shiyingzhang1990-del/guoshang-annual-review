@@ -678,8 +678,37 @@ function switchTheme(id){
   renderPreview();
 }
 
-function downloadHTML(){
-  const html = renderAnnual(data, curTheme);
+function blobToDataURL(blob){
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = reject;
+    fr.readAsDataURL(blob);
+  });
+}
+
+/* 把 HTML 里所有相对路径的 <img> 抓取并转成 base64 内嵌，保证单文件完整 */
+async function inlineImages(html){
+  const srcs = [];
+  const re = /<img src="([^"]+)"/g;
+  let m;
+  while((m = re.exec(html))){ if(srcs.indexOf(m[1]) === -1) srcs.push(m[1]); }
+  for(const src of srcs){
+    if(!src || src.indexOf('data:') === 0 || /^https?:\/\//i.test(src)) continue;
+    try{
+      const abs = new URL(src, location.href).href;
+      const blob = await fetch(abs).then(r => { if(!r.ok) throw 0; return r.blob(); });
+      const dataUrl = await blobToDataURL(blob);
+      html = html.split('src="'+src+'"').join('src="'+dataUrl+'"');
+    }catch(e){ /* 抓取失败则保留原路径 */ }
+  }
+  return html;
+}
+
+async function downloadHTML(){
+  toast('正在嵌入图片并生成…');
+  let html = renderAnnual(data, curTheme);
+  html = await inlineImages(html);
   const blob = new Blob([html], {type:'text/html;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -687,12 +716,14 @@ function downloadHTML(){
   a.download = data.year + '国际工商学院年度盘点.html';
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+  toast('已下载：文字+数据+表格+图片 完整单文件');
 }
 
-function copyHTML(){
-  const html = renderAnnual(data, curTheme);
+async function copyHTML(){
+  let html = renderAnnual(data, curTheme);
+  html = await inlineImages(html);
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(html).then(()=> toast('已复制 HTML 代码'));
+    navigator.clipboard.writeText(html).then(()=> toast('已复制 HTML 代码（含内嵌图片）'));
   } else {
     toast('复制失败，请用「下载 HTML」');
   }
