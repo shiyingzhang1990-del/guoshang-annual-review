@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>国际工商学院 · 年度盘点生成系统</title>
+<style>
+  :root{
+    --ink:#10131a; --ink2:#4a5160; --line:#e6e8ee; --bg:#f4f5f8;
+    --panel:#ffffff; --brand:#0b3a6b; --gold:#c9a24b; --danger:#c0392b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink); background:var(--bg);
+  }
+  /* 顶栏 */
+  .topbar{
+    height:60px; display:flex; align-items:center; gap:16px; padding:0 20px;
+    background:linear-gradient(90deg,#0b1220,#0b3a6b); color:#fff; position:sticky; top:0; z-index:50;
+    box-shadow:0 2px 14px rgba(0,0,0,.18);
+  }
+  .topbar .logo{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.5px; white-space:nowrap}
+  .topbar .logo .badge{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--gold),#e6c877);
+    color:#0b1220;display:grid;place-items:center;font-weight:800;font-size:15px}
+  .topbar .spacer{flex:1}
+  .tpl-tabs{display:flex; gap:6px; background:rgba(255,255,255,.08); padding:5px; border-radius:10px}
+  .tpl-tab{border:0; background:transparent; color:#cdd4e0; padding:8px 14px; border-radius:7px; cursor:pointer;
+    font-size:13px; font-weight:600; transition:.15s; white-space:nowrap}
+  .tpl-tab:hover{background:rgba(255,255,255,.12); color:#fff}
+  .tpl-tab.active{background:#fff; color:#0b1220}
+  .btn{border:0; cursor:pointer; border-radius:9px; padding:10px 16px; font-size:14px; font-weight:700; transition:.15s; white-space:nowrap}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),#e6c877); color:#1a1405}
+  .btn-gold:hover{filter:brightness(1.05)}
+  .btn-ghost{background:rgba(255,255,255,.14); color:#fff}
+  .btn-ghost:hover{background:rgba(255,255,255,.24)}
+  /* 布局 */
+  .layout{display:grid; grid-template-columns:430px 1fr; height:calc(100vh - 60px)}
+  .editor{background:var(--panel); border-right:1px solid var(--line); overflow-y:auto; padding:18px 18px 80px}
+  .preview{overflow:hidden; display:flex; flex-direction:column; background:#0a0c10}
+  .preview-bar{height:44px; display:flex; align-items:center; gap:10px; padding:0 16px; background:#141a24; color:#8b93a2;
+    font-size:12px; letter-spacing:.3px; border-bottom:1px solid #1e2633; flex-shrink:0}
+  .preview-bar b{color:#dbe1ea}
+  .preview iframe{flex:1; border:0; width:100%; background:#fff}
+  /* 表单 */
+  .field{margin-bottom:14px}
+  .field label{display:block; font-size:12px; font-weight:700; color:var(--ink2); margin-bottom:6px; letter-spacing:.3px}
+  .field label em{color:var(--danger); font-style:normal}
+  input[type=text],textarea,select{width:100%; border:1px solid var(--line); border-radius:9px; padding:9px 11px;
+    font-size:14px; font-family:inherit; color:var(--ink); background:#fbfbfd; transition:.15s; resize:vertical}
+  input[type=text]:focus,textarea:focus{outline:none; border-color:var(--brand); background:#fff; box-shadow:0 0 0 3px rgba(11,58,107,.08)}
+  textarea{line-height:1.7}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+  .section-head{display:flex; align-items:center; gap:10px; margin:26px 0 12px}
+  .section-head .idx{width:24px;height:24px;border-radius:7px;background:var(--brand);color:#fff;display:grid;place-items:center;
+    font-size:13px;font-weight:700}
+  .section-head h3{margin:0; font-size:15px; letter-spacing:.3px}
+  .section-head .spacer{flex:1}
+  .mini-btn{border:1px solid var(--line); background:#fff; color:var(--ink2); border-radius:7px; padding:5px 10px;
+    cursor:pointer; font-size:12px; font-weight:600}
+  .mini-btn:hover{border-color:var(--brand); color:var(--brand)}
+  .mini-btn.danger:hover{border-color:var(--danger); color:var(--danger)}
+  .card{border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; background:#fff}
+  .card .card-head{display:flex; align-items:center; gap:8px; margin-bottom:10px}
+  .card .card-head .drag{color:#c2c7d0; font-size:13px}
+  .card .card-head .no{background:var(--ink2); color:#fff; border-radius:6px; width:20px;height:20px;display:grid;place-items:center;font-size:11px;font-weight:700}
+  .card .card-head .spacer{flex:1}
+  .item{border:1px dashed #d5d9e2; border-radius:10px; padding:11px; margin:10px 0; background:#fbfbfd}
+  .item .item-head{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+  .item .item-head .spacer{flex:1}
+  .row-edit{display:grid; grid-template-columns:70px 1fr 1fr; gap:8px; margin-bottom:8px}
+  .row-edit input{font-size:13px; padding:7px 9px}
+  .thumb{width:56px;height:42px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#eef0f4}
+  .img-line{display:flex; gap:8px; align-items:center}
+  .hint{font-size:11px; color:#9aa1ad; line-height:1.6; margin-top:6px}
+  .hint a{color:var(--brand)}
+  .empty{color:#b3b9c4; font-style:italic; font-size:13px; padding:4px 0}
+  .foot-note{margin-top:30px; padding:14px; background:#fbf7ee; border:1px solid #efe3c8; border-radius:12px; font-size:12px; color:#7a6a3c; line-height:1.8}
+  /* 移动端 */
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr; grid-template-rows:auto 1fr; height:auto}
+    .editor{height:auto; border-right:0; border-bottom:1px solid var(--line)}
+    .preview{height:80vh}
+    .topbar{flex-wrap:wrap; height:auto; padding:10px 14px; gap:10px}
+    .tpl-tabs{order:3; width:100%; overflow-x:auto}
+    .tpl-tab{flex:1}
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="logo"><div class="badge">盘</div><span>国际工商学院 · 年度盘点生成系统</span></div>
+    <div class="spacer"></div>
+    <div class="tpl-tabs" id="tplTabs"></div>
+    <button class="btn btn-ghost" onclick="copyHTML()">复制代码</button>
+    <button class="btn btn-gold" onclick="downloadHTML()">下载 HTML</button>
+  </div>
+
+  <div class="layout">
+    <div class="editor" id="editor"></div>
+    <div class="preview">
+      <div class="preview-bar">实时预览 · 已选模板 <b id="curTplName"></b></div>
+      <iframe id="frame" title="preview"></iframe>
+    </div>
+  </div>
+
+<script>
+/* ============================================================
+   数据模型
+   ============================================================ */
+const CN = ['零','一','二','三','四','五','六','七','八','九'];
+function cnNum(n){
+  n = Number(n)||0;
+  if(n <= 0) return '';
+  if(n <= 10) return CN[n];
+  if(n < 20) return '十' + CN[n-10];
+  const tens = Math.floor(n/10), ones = n%10;
+  return CN[tens]+'十'+(ones?CN[ones]:'');
+}
+
+const DEFAULT_DATA = {
+  year: "2026",
+  yearCn: "二〇二六",
+  keyword: "通",
+  title: "融通中外通天下，贯通知行致远方",
+  schoolZh: "天津财经大学 · 国际工商学院",
+  schoolEn: "TIANJIN UNIVERSITY OF FINANCE AND ECONOMICS · INTERNATIONAL BUSINESS SCHOOL",
+  tagEn: "ANNUAL REVIEW",
+  opening: [
+    "通者，达也。《周易》有言：“穷则变，变则通，通则久。”一个“通”字，既是畅通，是贯通，更是通达——是举旗定向之后的步履铿锵，是破除壁垒之后的豁然开朗，是连接中外之后的视野全开，是知行合一之后的底气十足。",
+    "2026年，是“十五五”规划开局之年，也是国际工商学院乘势而上、全面起势的一年。这一年，学院领导班子坚持以习近平新时代中国特色社会主义思想为指导，落实立德树人根本任务，以“岗位练兵年”活动为抓手，巩固“作风建设年”成果，在党建思政、人才培养、科学研究、队伍建设、国内外交流合作等方面取得新成效，实现“十五五”良好开局，为学校“新财经”建设和天津“十项行动”贡献力量。",
+    "岁末回望，我们撷取这一年最具代表性的瞬间与成果，以“通”为线索，串起国商人共同的年度记忆——举旗铸魂，是方向之通；融通中外，是开放之通；贯通知行，是创新之通；通济天下，是担当之通。四个维度，共同汇入学校“奋进天财、开放天财、创新天财、智慧天财、和谐天财”建设的时代洪流。"
+  ],
+  dataview: {
+    heading: "数览·二〇二六",
+    rows: [
+      { v:"1", item:"JHC全国总冠军", note:"全国仅14支战队入围总决赛" },
+      { v:"90.45%", item:"2026届毕业生就业率", note:"双选会近80家单位600余岗位" },
+      { v:"9", item:"2027届推免录取研究生", note:"近80%进入“双一流”高校" },
+      { v:"9", item:"HKICPA专业资格QP考试", note:"可豁免单元数" },
+      { v:"40", item:"大创项目新立项", note:"8项重点推荐参评市级" },
+      { v:"8", item:"年度咨政成果", note:"多项获央媒刊发转载" },
+      { v:"20+80", item:"全年发展学生党员20名", note:"发展共青团员80名" },
+      { v:"24", item:"青年志愿者护航", note:"2026天津马拉松" },
+      { v:"2+2", item:"ACCA年度双奖", note:"两位教师获优秀专业指导教师奖" }
+    ]
+  },
+  chapters: [
+    {
+      title: "举旗铸魂·方向之通",
+      intro: "方向明，则道路通。学院党委以党的政治建设为统领，将党建“红色引擎”嵌入事业发展全过程，让思想之“通”成为一切发展之“通”的源头活水。",
+      items: [
+        { title:"政治引领铸根基，理论武装全覆盖",
+          body:"学院严格落实“第一议题”制度和党委理论学习中心组制度，深入开展树立和践行正确政绩观学习教育，通过专题读书班、支部主题党日等形式推动理论学习全覆盖、见实效。全年召开党委会33次、党政联席会议38次，严格执行“三重一大”决策程序，制定党建工作要点与全面从严治党主体责任清单，层层压实党建责任。紧扣中国共产党成立105周年、红军长征胜利90周年等重要节点，通过讲党课、主题升旗仪式、赴思贤堂致敬先贤等活动，将思想政治教育融入育人全过程。",
+          image:"", caption:"" },
+        { title:"组织建设激活力，党建业务深融合",
+          body:"学院创新成立“职引未来”功能型党支部，累计开展特色活动10余场，形成常态化服务机制；出台“学生党员领航计划”“学生党员工作清单”，构建“党建带团建、团学一体”大思政工作格局。全年发展学生党员20名、共青团员80名，两名同志分别获评校级优秀共产党员、优秀党务工作者。组建成立学院关心下一代工作委员会，充分发挥“五老”优势，激活协同育人新动能。顺利召开第三次团员代表大会、第十二次学生代表大会，完成团学组织换届，畅通学生民主参与渠道。",
+          image:"", caption:"" },
+        { title:"思政育人结硕果，就业答卷有温度",
+          body:"课程思政建设持续深耕：教学案例《定位可持续发展的黄金象限：平台企业ESG行动》申报天津市课程思政优秀教学案例，《从“绿”到“金”：胡张庄村林业碳汇市场化价值实现之路》入选中国管理案例共享中心。学院构建“学院统筹、全员参与”的就业工作体系，成立三级就业工作小组，联合多学院举办春季实习就业双选会，吸引近80家单位提供600余个岗位，2026届毕业生就业率达90.45%——数字背后，是一条从课堂通向职场的康庄大道。",
+          image:"", caption:"" }
+      ]
+    },
+    {
+      title: "融通中外·开放之通",
+      intro: "开放，是学院最鲜明的底色。2026年，学院立足学校高水平教育对外开放总体布局，持续深化与ACCA、CIMA、CFA、英国赫瑞·瓦特大学等国际财经机构协同育人，让“融通中外”从院训中的四个字，变成一项项可触可感的合作成果。",
+      items: [
+        { title:"荣膺ACCA年度双奖，国际化财会教育再获权威认可",
+          body:"11月，第十七届ACCA全国教育论坛在西安举办。学院凭借扎实的项目建设成果与高质量国际化财会人才培养成效，一举斩获“ACCA2026年度卓越教育奖”“ACCA2026年度教学成果奖”两项殊荣；孙毅、高翔两位教师荣获“ACCA2026年度优秀专业指导教师奖”。作为国内最早开办ACCA教育的高校之一，学院连续十三年获ACCA总部白金级教育机构资质，这条“白金之路”，越走越宽。5月，ACCA向学院发来感谢信，致谢学院深度参与《重塑职业路径，顺应职场变革》全球行业报告的调研与研讨。",
+          image:"media/acca.jpg", caption:"学院代表在第十七届ACCA全国教育论坛颁奖典礼现场" },
+        { title:"携手中国香港会计师公会，人才通道再添新枢纽",
+          body:"9月，学院与中国香港会计师公会（HKICPA）正式签署《合作备忘录》，加入公会“新合作伙伴计划”。根据备忘录，学院会计学（ACCA）、会计学（CIMA）专业学生完成对应课程并获得毕业证，可豁免公会专业资格（QP）考试9个单元，便于学生以最短时间考取中国香港注册会计师；公会同时向学院教师开放官方学习资源中心。一条从课堂直通国际职业资格认证的“快车道”，就此贯通。",
+          image:"", caption:"" },
+        { title:"从香江之滨到英伦学府，学子足迹联通世界课堂",
+          body:"暑假，3名学子赴香港大学开展主题访学，在百年名校的课堂上迭代认知，在金融机构的参访中触摸大湾区金融脉搏；2名学生赴英国赫瑞·瓦特大学开展为期两年的交流学习，跨境联合培养项目平稳落地。学院还成功举办“非遗焕彩·文明互鉴”中外青年文化交流主题活动，邀请苏格兰商务与交流孔子学院15名外籍学生与国商学子共同体验非遗技艺与中华优秀传统文化，相关成果获津门网络大思政专题报道——文明因交流而互鉴，青年因相遇而相通。",
+          image:"media/hku.jpg", caption:"学院学子赴香港大学开展主题访学" }
+      ]
+    },
+    {
+      title: "贯通知行·创新之通",
+      intro: "知是行之始，行是知之成。学院构建“教学—考务—教研—学业管理”一体化育人体系，坚持“以赛促学、以赛促练、以赛促教、以赛促创”，把课堂上的知识体系与真实商业世界打通，让学生在实战熔炉中淬炼成钢。",
+      items: [
+        { title:"登顶JHC全国总冠军，问鼎商科“华山之巅”",
+          body:"7月10日，ACCA全国就业力×未来商业创想大赛（JHC）全国总决赛在北京收官。由王誉桦、赵佳祺、范少泽三位同学组成的代表队，从全国200余所高校、3200余名商科精英中强势突围，斩获全国总冠军，范少泽同学获评最佳个人。本届赛事聚焦AI创新与企业出海两大前沿命题，首创“10小时极限生存挑战”。三位学子以全英文答辩从容应战，方案深度与现场表现赢得评审团高度赞誉。此前5月，团队已夺得北京赛区亚军，学院获“优秀组织院校奖”——从区域赛到全国总决赛，一路贯通，登顶折桂。",
+          image:"media/jhc.jpg", caption:"学院代表队荣获JHC全国总决赛一等奖（总冠军）" },
+        { title:"市调大赛双国一，双创沃土结硕果",
+          body:"在第十六届全国大学生市场调查与分析大赛本科组总决赛中，学院学子所在的两支队伍获国家一等奖、两支队伍获国家三等奖；“Trail Blazer”团队荣获CGMA商业精英国际挑战赛全国决赛三等奖，学校同期荣膺“CGMA高校教育卓越奖”。全年完成100项大创种子库申报参赛、34项大创项目结项，成功立项40项新项目并推荐8项重点项目参评市级。学院还成功获得全国高校商业精英挑战赛创新创业竞赛创业研究专题赛道校赛及天津市赛承办权，以赛为媒搭建京津冀高校学子交流互鉴平台。",
+          image:"", caption:"" },
+        { title:"九人推免近八成入读“双一流”，升学通道豁然开朗",
+          body:"10月，学院2027届推免工作圆满收官，9名优秀学子获得推免资格，近80%成功斩获“985工程”“211工程”和“双一流”建设高校拟录取名额，录取院校涵盖中国农业大学、北京理工大学、上海国家会计学院等知名学府。同月，学院举办国家奖学金、天津市人民政府奖学金评选大会，15名候选人同台答辩，以评促学、以评树标。",
+          image:"", caption:"" },
+        { title:"数字赋能教学，智慧育人提质",
+          body:"学院深入分析国内财经类高校专业设置，确定本科专业优化调整方案；承办多场ACCA、DMA全球考试，为学生提供考试注册全流程指导；制定《本科生卓越进取奖学金管理办法（试行）》，营造良好学风。依托国际认证体系引入数字化财会前沿内容，支持教师使用Study Hub和Practice Platform等数字化资源高效备课授课，完成“数字化教学与融合创新实验平台建设项目”信息化立项——“智慧天财”的蓝图，正在国商课堂里落地生根。",
+          image:"", caption:"" }
+      ]
+    },
+    {
+      title: "通济天下·担当之通",
+      intro: "大学的意义，不止于围墙之内的传道授业，更在于把知识与青春汇入时代的大江大河。2026年，国商人把论文写在祖国大地上，把服务落在社会需要处，以青年之“通”，济发展之需。",
+      items: [
+        { title:"高端智库发声，咨政成果通达决策层",
+          body:"学院加大国家级项目培育力度，1名教师获得2026年国家社科申报指标，全年取得咨政成果8项。11月，成功举办“制度型开放赋能京津冀科技协同创新研讨会”，汇聚京津冀三地高校、科研院所与实务部门代表，打通学界、产业界与实务部门的对话渠道，相关信息被央广网客户端、津云客户端和《天津教育报》等媒体报道。两位教师的研究观点被《经济参考报》采用并由新华网等媒体转载，一位教师的研究观点被《半月谈》采用并由今日头条、新浪新闻等媒体转载——学术研究与社会需求之间，架起了一座双向通达的桥梁。",
+          image:"", caption:"" },
+        { title:"县域大调研获一等奖，在燕赵大地上读懂中国",
+          body:"7月，学院“新财经赋能·县域大调研”实践团赴河北迁安，围绕产业迭代、生态治理、文脉传承、文旅振兴四大维度开展沉浸式调研，获评2026年“青衿笃行”系列社会实践暨县域大调研一等奖，相关内容获央视频等媒体报道，参选视频被学校推选申报“我眼中的新时代”大学生实践思政作品。同学们以专业思维剖析发展难题，把课堂所学融入地方发展大局。",
+          image:"media/qianan.jpg", caption:"“新财经赋能·县域大调研”实践团在迁安开展调研" },
+        { title:"校友会成立聚合力，文化品牌焕新彩",
+          body:"学院成立校友会，组建并配齐第一届理事会，聘任8名校友行业导师，形成“理事会统筹、导师赋能、活动承载”的运行框架，召开校友与学院协同发展座谈会，让学子与母校的情感通道永不中断。文化建设系统推进：确立院训“融通日新、笃行致远”，完成学院地标设置，院徽、领带及系列文创产品形成统一视觉识别体系；重塑“红志领航”理论宣讲团，持续做优做强“归来”文化品牌，宣讲团队荣获天津市教育系统基层理论宣讲比赛最佳表现奖。",
+          image:"", caption:"" },
+        { title:"从天山脚下到海河之畔，志愿微光汇成星河",
+          body:"9月，学院为赴新疆支教的薛靖千、田欣怡两位同学举行欢送仪式，青年学子跨越山海，把青春论文写在边疆大地上。10月，24名志愿者凌晨集结、全程护航2026天津马拉松，用一次次弯腰与巡查擦亮赛道。11月，马若桐、高琛沣两名同学获评校级“最美志愿者”，其中马若桐以707小时服务时长位列全校第一——一个向下扎根、让善意跨越山海，一个向外瞭望、在国际会场展现中国青年素养。学院团委还赴红桥区邵公庄街道开展校地共建调研，通过常态化社区志愿服务、基层治理实践，推动校地育人资源双向流动。",
+          image:"media/marathon.jpg", caption:"国商志愿者护航2026天津马拉松" }
+      ]
+    }
+  ],
+  closing: {
+    heading: "通以致远",
+    paragraphs: [
+      "回望2026，一个“通”字，写就了国商人一年的答卷。",
+      "通，是举旗铸魂的方向笃定——党建引领贯穿立德树人全过程，让奋进的力量始终沿着正确的航道奔涌；通，是融通中外的开放格局——从ACCA白金级资质的十三年坚守，到与中国香港会计师公会携手签约，学院让国际化办学的道路越走越宽；通，是贯通知行的育人实效——从JHC全国总冠军的巅峰问鼎，到九名学子推免“双一流”的厚积薄发，学院让知识与实践的链条环环相扣；通，是通济天下的使命担当——从京津冀协同创新的智库发声，到迁安大地、天山脚下、马拉松赛道上的青春身影，学院让个人成长与时代需求同频共振。",
+      "四“通”之年，亦是“五大天财”建设在国商沃土上的生动实践。“不息为体、尚勤致精、日新为道、经世济民”的天财精神，与“融通日新、笃行致远”的院训，在这一年的每一件实事中得到了最生动的注解。“通”，既是这一年成果的注脚，更是下一段征程的路标。",
+      "通则不滞，通则常新，通则致远。站在“十五五”开局的新起点上，国际工商学院将继续以党建之“魂”引领方向，以开放之“姿”联通世界，以育人之“实”贯通古今，以担当之“勇”济助时代，在建设特色鲜明高水平财经大学的征程上，书写更加通达、更加辽阔的新篇章。"
+    ],
+    ending: "2026，我们通衢广陌，满载而归。\n2027，我们接续奋斗，未来可期。"
+  }
+};
+
+/* ============================================================
+   四套风格模板（CSS 字符串）
+   ============================================================ */
+const THEMES = {
+  noir: {
+    name: "黑金国际",
+    desc: "高大上 · 国际化 · 商业化",
+    css: `
+:root{--bg:#0a0c10;--bg2:#10141c;--panel:#141a24;--text:#e9e6dd;--muted:#9aa1ad;--accent:#d4af37;--accent2:#b8932e;--line:rgba(212,175,55,.22);--serif:"Songti SC","Noto Serif SC","STSong","SimSun",serif;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--bg)}
+body{font-family:var(--sans);color:var(--text);line-height:1.9;-webkit-font-smoothing:antialiased}
+.annual{max-width:900px;margin:0 auto;padding:0 40px 70px}
+/* 顶饰 */
+.topline{height:3px;background:linear-gradient(90deg,transparent,var(--accent),transparent);margin-bottom:64px}
+.hero{text-align:center;padding:90px 0 70px;position:relative}
+.hero .brand{font-size:13px;letter-spacing:5px;color:var(--accent);font-weight:600;text-transform:uppercase}
+.hero .brand-en{font-size:11px;letter-spacing:3px;color:var(--muted);margin-top:14px;text-transform:uppercase}
+.hero .year{font-family:var(--serif);font-size:clamp(120px,22vw,220px);line-height:.85;font-weight:700;color:transparent;-webkit-text-stroke:1.5px var(--accent);opacity:.9;margin:26px 0 6px;letter-spacing:6px;user-select:none}
+.hero .title{font-family:var(--serif);font-size:clamp(26px,4.6vw,44px);font-weight:700;letter-spacing:6px;line-height:1.5;background:linear-gradient(180deg,#fff,#c9a24b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero .keyword{margin-top:30px;display:inline-flex;align-items:center;gap:10px;padding:9px 22px;border:1px solid var(--line);border-radius:100px;font-size:14px;letter-spacing:3px;color:var(--accent)}
+.hero .keyword b{font-family:var(--serif);font-size:22px;color:#fff}
+.hero .tag-en{margin-top:22px;font-size:12px;letter-spacing:6px;color:var(--muted);text-transform:uppercase}
+.hero::after{content:"";display:block;width:1px;height:60px;background:linear-gradient(var(--accent),transparent);margin:46px auto 0}
+/* 通用节 */
+section{max-width:760px;margin:0 auto}
+.opening{margin:20px 0 60px;border-left:2px solid var(--line);padding-left:28px}
+.opening p{font-family:var(--serif);font-size:17px;line-height:2.1;color:var(--text);margin-bottom:24px}
+.opening p:first-child{font-size:19px}
+.dataview{margin:70px auto}
+.dataview h2,.chapter h2,.closing h2{font-family:var(--serif);font-size:26px;letter-spacing:4px;margin-bottom:8px}
+.dataview .h2-en{font-size:11px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:26px}
+.chapter .h2-en{font-size:11px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;border-top:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);background:var(--bg2)}
+thead th{border-bottom:.75px solid var(--accent);padding:14px 12px;font-size:13px;letter-spacing:2px;color:var(--accent);text-align:center;font-weight:600}
+td{padding:13px 12px;font-size:14px;text-align:center;color:var(--text)}
+td.v{font-family:var(--serif);font-size:20px;font-weight:700;color:var(--accent)}
+td.item{text-align:left;font-weight:600}
+td.note{text-align:left;color:var(--muted);font-size:13px}
+tr+tr td{border-top:1px solid rgba(212,175,55,.10)}
+/* 章节 */
+.chapter{margin:90px auto 0}
+.chapter .ch-head{position:relative;padding:0 0 22px;margin-bottom:30px;border-bottom:1px solid var(--line)}
+.chapter .ch-num{font-family:var(--serif);font-size:15px;letter-spacing:3px;color:var(--accent);margin-bottom:12px}
+.chapter h2{font-size:30px}
+.chapter .ch-title{font-family:var(--serif);font-size:30px;font-weight:700;letter-spacing:5px}
+.chapter .intro{font-family:var(--serif);font-size:16px;color:var(--muted);margin:26px 0 10px;line-height:2}
+.item{margin:0 0 46px}
+.item h3{font-family:var(--serif);font-size:20px;letter-spacing:2px;color:var(--accent);margin-bottom:16px;padding-left:16px;border-left:3px solid var(--accent)}
+.item p{font-size:15px;line-height:2;color:var(--text);text-align:justify}
+figure{margin:22px 0 4px;text-align:center}
+figure img{max-width:100%;border-radius:6px;border:1px solid var(--line)}
+figcaption{font-size:12px;color:var(--muted);margin-top:10px;letter-spacing:1px}
+/* 结语 */
+.closing{margin:100px auto 0;text-align:center;padding:50px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.closing .h2-en{font-size:11px;letter-spacing:5px;color:var(--accent);text-transform:uppercase;margin-bottom:14px}
+.closing h2{font-size:32px;margin-bottom:30px}
+.closing p{font-family:var(--serif);font-size:15.5px;line-height:2.1;color:var(--text);text-align:justify;margin-bottom:22px}
+.closing p:first-child{text-align:center;font-size:19px;color:var(--accent)}
+.ending{margin-top:40px;font-family:var(--serif);font-size:19px;letter-spacing:3px;line-height:2.2;color:var(--accent)}
+footer{margin-top:50px;text-align:center;font-size:12px;letter-spacing:2px;color:var(--muted)}
+@media (max-width:640px){.annual{padding:0 22px 50px}.hero{padding:60px 0 50px}.opening{padding-left:18px}}
+`
+  },
+  academy: {
+    name: "学院蓝金",
+    desc: "沉稳 · 学术 · 权威",
+    css: `
+:root{--bg:#ffffff;--bg2:#f5f7fa;--text:#1a2634;--muted:#5b6673;--accent:#0b3a6b;--accent2:#c9a24b;--line:rgba(11,58,107,.16);--serif:"Songti SC","Noto Serif SC","STSong","SimSun",serif;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);color:var(--text);line-height:1.9;background:var(--bg)}
+.annual{max-width:900px;margin:0 auto;padding:0 40px 70px}
+.topline{height:6px;background:linear-gradient(90deg,var(--accent) 0 55%,var(--accent2) 55% 100%);margin-bottom:0}
+.hero{text-align:center;padding:70px 0 54px;background:linear-gradient(180deg,#f7f9fc,transparent)}
+.hero .brand{font-size:15px;letter-spacing:3px;color:var(--accent);font-weight:700}
+.hero .brand-en{font-size:11px;letter-spacing:3px;color:var(--muted);margin-top:12px;text-transform:uppercase}
+.hero .year{font-family:var(--serif);font-size:clamp(90px,16vw,160px);line-height:1;font-weight:700;color:var(--accent);margin:28px 0 8px;letter-spacing:4px}
+.hero .title{font-family:var(--serif);font-size:clamp(26px,4.5vw,42px);font-weight:700;letter-spacing:5px;color:var(--text);line-height:1.5}
+.hero .keyword{margin-top:26px;display:inline-block;font-size:14px;letter-spacing:4px;color:var(--accent2);font-weight:700}
+.hero .keyword b{font-size:26px;font-family:var(--serif);vertical-align:-2px}
+.hero .tag-en{margin-top:18px;font-size:12px;letter-spacing:6px;color:var(--muted);text-transform:uppercase}
+.hero::after{content:"";display:block;width:120px;height:2px;background:var(--accent2);margin:34px auto 0}
+section{max-width:760px;margin:0 auto}
+.opening{margin:20px 0 56px;border-top:2px solid var(--accent);padding-top:26px}
+.opening p{font-family:var(--serif);font-size:17px;line-height:2.1;margin-bottom:22px}
+.opening p:first-child{font-size:19px;font-weight:600}
+.dataview{margin:64px auto}
+.dataview h2,.chapter .ch-title,.closing h2{font-family:var(--serif);font-size:27px;letter-spacing:3px;color:var(--accent)}
+.dataview .h2-en,.chapter .h2-en,.closing .h2-en{font-size:11px;letter-spacing:4px;color:var(--accent2);text-transform:uppercase;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+thead th{border-bottom:1px solid var(--accent);padding:13px 12px;font-size:14px;color:var(--accent);text-align:center}
+td{padding:12px 12px;font-size:14px;text-align:center}
+td.v{font-family:var(--serif);font-size:20px;font-weight:700;color:var(--accent2)}
+td.item{text-align:left;font-weight:600}
+td.note{text-align:left;color:var(--muted);font-size:13px}
+tr+tr td{border-top:1px solid #eef1f5}
+.chapter{margin:80px auto 0}
+.chapter .ch-head{border-left:4px solid var(--accent);padding-left:20px;margin-bottom:28px}
+.chapter .ch-num{font-size:13px;letter-spacing:2px;color:var(--accent2);margin-bottom:6px}
+.chapter .ch-title{font-size:28px}
+.chapter .intro{font-family:var(--serif);font-size:16px;color:var(--muted);margin:24px 0 8px}
+.item{margin:0 0 42px}
+.item h3{font-size:19px;color:var(--accent);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.item p{font-size:15px;line-height:2;text-align:justify}
+figure{margin:22px 0 4px;text-align:center}
+figure img{max-width:100%;border-radius:4px;box-shadow:0 8px 30px rgba(11,58,107,.12)}
+figcaption{font-size:12px;color:var(--muted);margin-top:10px}
+.closing{margin:90px auto 0;background:linear-gradient(180deg,#f7f9fc,#fff);padding:50px 40px;text-align:center;border-radius:10px}
+.closing h2{font-size:30px;margin-bottom:8px}
+.closing p{font-family:var(--serif);font-size:15.5px;line-height:2.1;text-align:justify;margin-bottom:20px}
+.closing p:first-child{text-align:center;font-size:19px;font-weight:600}
+.ending{margin-top:36px;font-family:var(--serif);font-size:19px;letter-spacing:3px;line-height:2.2;color:var(--accent2);font-weight:600}
+footer{margin-top:46px;text-align:center;font-size:12px;letter-spacing:2px;color:var(--muted)}
+@media (max-width:640px){.annual{padding:0 22px 50px}.hero{padding:50px 0 44px}}
+`
+  },
+  editorial: {
+    name: "极简杂志",
+    desc: "留白 · 文艺 · 通透",
+    css: `
+:root{--bg:#faf9f6;--text:#16181c;--muted:#7c8188;--accent:#16181c;--line:#ddd9cf;--serif:"Songti SC","Noto Serif SC","STSong","SimSun",serif;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--serif);color:var(--text);line-height:2;background:var(--bg)}
+.annual{max-width:760px;margin:0 auto;padding:0 40px 80px}
+.topline{height:3px;background:var(--accent);margin-bottom:70px}
+.hero{padding:80px 0 64px;border-bottom:1px solid var(--line)}
+.hero .brand{font-size:14px;letter-spacing:6px;color:var(--muted)}
+.hero .brand-en{font-size:10px;letter-spacing:4px;color:var(--muted);margin-top:12px;text-transform:uppercase}
+.hero .year{font-family:var(--serif);font-size:clamp(70px,13vw,130px);line-height:1;margin:40px 0 14px;font-weight:700;letter-spacing:2px}
+.hero .title{font-size:clamp(24px,4vw,38px);font-weight:700;letter-spacing:8px;line-height:1.6}
+.hero .keyword{margin-top:28px;font-size:14px;letter-spacing:4px;color:var(--muted)}
+.hero .keyword b{font-size:24px;color:var(--accent);vertical-align:-1px}
+.hero .tag-en{margin-top:14px;font-size:11px;letter-spacing:5px;color:var(--muted);text-transform:uppercase}
+section{max-width:680px;margin:0 auto}
+.opening{margin:64px auto 0}
+.opening p{font-size:16.5px;line-height:2.2;margin-bottom:28px}
+.opening p:first-child::first-letter{font-size:58px;float:left;line-height:1;margin:8px 10px 0 0;font-weight:700}
+.dataview{margin:80px auto 0}
+.dataview h2,.chapter .ch-title,.closing h2{font-size:24px;letter-spacing:4px;font-weight:700}
+.dataview .h2-en,.chapter .h2-en,.closing .h2-en{font-size:10px;letter-spacing:4px;color:var(--muted);text-transform:uppercase;margin:6px 0 26px}
+table{width:100%;border-collapse:collapse;border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+thead th{border-bottom:1px solid var(--accent);padding:12px 10px;font-size:13px;letter-spacing:2px;text-align:center}
+td{padding:12px 10px;font-size:14px;text-align:center}
+td.v{font-size:18px;font-weight:700}
+td.item{text-align:left;font-weight:600}
+td.note{text-align:left;color:var(--muted);font-size:13px}
+tr+tr td{border-top:1px solid #ece9e0}
+.chapter{margin:90px auto 0}
+.chapter .ch-head{margin-bottom:30px}
+.chapter .ch-num{font-size:12px;letter-spacing:3px;color:var(--muted);margin-bottom:10px}
+.chapter .ch-title{font-size:26px}
+.chapter .intro{font-size:15.5px;color:var(--muted);margin:24px 0 8px;line-height:2.1}
+.item{margin:0 0 48px}
+.item h3{font-size:18px;margin-bottom:14px;letter-spacing:2px}
+.item p{font-size:15px;line-height:2.1;text-align:justify}
+figure{margin:24px 0 6px}
+figure img{max-width:100%}
+figcaption{font-size:12px;color:var(--muted);margin-top:10px;text-align:center}
+.closing{margin:100px auto 0;padding:56px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}
+.closing h2{font-size:28px;margin-bottom:6px}
+.closing .h2-en{margin-bottom:30px}
+.closing p{font-size:15.5px;line-height:2.2;text-align:justify;margin-bottom:24px}
+.closing p:first-child{text-align:center;font-size:20px;font-weight:700}
+.ending{margin-top:40px;font-size:19px;letter-spacing:4px;line-height:2.3}
+footer{margin-top:56px;text-align:center;font-size:11px;letter-spacing:3px;color:var(--muted)}
+@media (max-width:640px){.annual{padding:0 24px 60px}.hero{padding:56px 0 48px}}
+`
+  },
+  vermilion: {
+    name: "中国红金",
+    desc: "庄重 · 庆典 · 公文",
+    css: `
+:root{--bg:#fbf7f0;--text:#2a1a1a;--muted:#8a7a6a;--accent:#9e1b32;--accent2:#c9a24b;--line:rgba(158,27,50,.2);--serif:"Songti SC","Noto Serif SC","STSong","SimSun",serif;--sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--serif);color:var(--text);line-height:2;background:var(--bg);background-image:radial-gradient(circle at 50% 0,rgba(201,162,75,.06),transparent 60%)}
+.annual{max-width:880px;margin:0 auto;padding:0 40px 70px}
+.topline{height:4px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));margin-bottom:0}
+.hero{text-align:center;padding:72px 0 56px}
+.hero .brand{font-size:16px;letter-spacing:5px;color:var(--accent);font-weight:700}
+.hero .brand-en{font-size:11px;letter-spacing:4px;color:var(--muted);margin-top:12px;text-transform:uppercase}
+.hero .year{font-family:var(--serif);font-size:clamp(88px,15vw,150px);line-height:1;color:var(--accent);margin:30px 0 10px;font-weight:700;letter-spacing:6px}
+.hero .title{font-size:clamp(26px,4.5vw,42px);font-weight:700;letter-spacing:6px;color:var(--text);line-height:1.6}
+.hero .keyword{margin-top:28px;display:inline-flex;align-items:center;gap:12px;font-size:15px;letter-spacing:4px;color:var(--accent);font-weight:700}
+.hero .keyword b{font-family:var(--serif);font-size:30px;color:var(--accent2)}
+.hero .tag-en{margin-top:16px;font-size:12px;letter-spacing:6px;color:var(--muted);text-transform:uppercase}
+.hero::after{content:"◆";display:block;color:var(--accent2);font-size:14px;margin:36px auto 0}
+section{max-width:740px;margin:0 auto}
+.opening{margin:16px 0 56px}
+.opening p{font-size:17px;line-height:2.15;margin-bottom:24px;text-indent:2em}
+.opening p:first-child{font-size:19px;color:var(--accent);font-weight:600}
+.dataview{margin:64px auto}
+.dataview h2,.chapter .ch-title,.closing h2{font-size:26px;letter-spacing:4px;color:var(--accent);text-align:center}
+.dataview .h2-en,.chapter .h2-en,.closing .h2-en{font-size:11px;letter-spacing:4px;color:var(--accent2);text-transform:uppercase;margin-bottom:22px;text-align:center}
+table{width:100%;border-collapse:collapse;border-top:2px solid var(--accent);border-bottom:2px solid var(--accent);background:#fff}
+thead th{border-bottom:1px solid var(--accent);padding:13px 12px;font-size:14px;color:var(--accent);text-align:center;background:#fdf7f1}
+td{padding:12px 12px;font-size:14px;text-align:center}
+td.v{font-size:20px;font-weight:700;color:var(--accent)}
+td.item{text-align:left;font-weight:600}
+td.note{text-align:left;color:var(--muted);font-size:13px}
+tr+tr td{border-top:1px solid #f3ece4}
+.chapter{margin:84px auto 0}
+.chapter .ch-head{text-align:center;margin-bottom:28px}
+.chapter .ch-num{font-size:13px;letter-spacing:3px;color:var(--accent2);margin-bottom:8px}
+.chapter .ch-title{font-size:28px}
+.chapter .intro{font-size:16px;color:var(--muted);margin:24px 0 8px;text-indent:2em}
+.item{margin:0 0 44px}
+.item h3{font-size:19px;color:var(--accent);margin-bottom:14px;text-align:center}
+.item p{font-size:15px;line-height:2.1;text-align:justify;text-indent:2em}
+figure{margin:22px 0 4px;text-align:center}
+figure img{max-width:100%;border:1px solid var(--line)}
+figcaption{font-size:12px;color:var(--muted);margin-top:10px}
+.closing{margin:90px auto 0;text-align:center;padding:50px 0;border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+.closing h2{font-size:30px;margin-bottom:8px}
+.closing p{font-size:15.5px;line-height:2.15;text-align:justify;margin-bottom:22px;text-indent:2em}
+.closing p:first-child{text-align:center;font-size:20px;font-weight:700;text-indent:0}
+.ending{margin-top:40px;font-size:20px;letter-spacing:4px;line-height:2.3;color:var(--accent);font-weight:700}
+footer{margin-top:46px;text-align:center;font-size:12px;letter-spacing:3px;color:var(--muted)}
+@media (max-width:640px){.annual{padding:0 22px 50px}.hero{padding:52px 0 46px}}
+`
+  }
+};
+
+/* ============================================================
+   渲染：根据数据 + 模板生成完整 HTML 文档
+   ============================================================ */
+function esc(s){
+  return String(s==null?'':s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+function nl2br(s){ return esc(s).replace(/\n/g,'<br>'); }
+
+function renderAnnual(d, themeId){
+  const t = THEMES[themeId];
+  const chapters = d.chapters.map((ch, i) => {
+    const num = cnNum(i + 2);
+    const items = ch.items.map(it => {
+      let fig = '';
+      if(it.image){
+        fig = '<figure><img src="'+esc(it.image)+'" alt="'+esc(it.caption||'')+'">'
+            + (it.caption ? '<figcaption>'+esc(it.caption)+'</figcaption>' : '')
+            + '</figure>';
+      }
+      return '<div class="item"><h3>'+esc(it.title)+'</h3><p>'+nl2br(it.body)+'</p>'+fig+'</div>';
+    }).join('\n');
+    return '<section class="chapter">'
+      + '<div class="ch-head"><div class="ch-num">'+num+'</div>'
+      + '<h2 class="ch-title">'+esc(ch.title)+'</h2>'
+      + '<div class="h2-en">CHAPTER '+String(i+2).padStart(2,'0')+'</div></div>'
+      + (ch.intro ? '<p class="intro">'+nl2br(ch.intro)+'</p>' : '')
+      + items
+      + '</section>';
+  }).join('\n');
+
+  const rows = d.dataview.rows.map(r =>
+    '<tr><td class="v">'+esc(r.v)+'</td><td class="item">'+esc(r.item)+'</td><td class="note">'+esc(r.note)+'</td></tr>'
+  ).join('\n');
+
+  const opening = d.opening.map(p => '<p>'+nl2br(p)+'</p>').join('\n');
+  const closingPs = d.closing.paragraphs.map(p => '<p>'+nl2br(p)+'</p>').join('\n');
+
+  return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n'
+    + '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
+    + '<title>'+esc(d.year)+' · '+esc(d.title)+'</title>\n'
+    + '<style>\n'+t.css+'\n</style>\n</head>\n<body>\n'
+    + '<div class="annual">\n<div class="topline"></div>\n'
+    + '<header class="hero">\n'
+    +   '<div class="brand">'+esc(d.schoolZh)+'</div>\n'
+    +   '<div class="brand-en">'+esc(d.schoolEn)+'</div>\n'
+    +   '<div class="year">'+esc(d.year)+'</div>\n'
+    +   '<h1 class="title">'+nl2br(d.title)+'</h1>\n'
+    +   '<div class="keyword">年度主题 <b>'+esc(d.keyword)+'</b></div>\n'
+    +   '<div class="tag-en">'+esc(d.tagEn)+' · '+esc(d.yearCn)+'</div>\n'
+    + '</header>\n'
+    + '<section class="opening">\n'+opening+'\n</section>\n'
+    + '<section class="dataview">\n'
+    +   '<h2>'+esc(d.dataview.heading)+'</h2>\n'
+    +   '<div class="h2-en">KEY FIGURES</div>\n'
+    +   '<table>\n<thead><tr><th>核心数据</th><th>项目</th><th>备注</th></tr></thead>\n<tbody>\n'+rows+'\n</tbody>\n</table>\n'
+    + '</section>\n'
+    + chapters + '\n'
+    + '<section class="closing">\n'
+    +   '<div class="h2-en">LOOKING FORWARD</div>\n'
+    +   '<h2>'+esc(d.closing.heading)+'</h2>\n'
+    +   closingPs + '\n'
+    +   '<div class="ending">'+nl2br(d.closing.ending)+'</div>\n'
+    + '</section>\n'
+    + '<footer>'+esc(d.schoolZh)+' · '+esc(d.year)+'年度盘点</footer>\n'
+    + '</div>\n</body>\n</html>';
+}
+
+/* ============================================================
+   状态与工具
+   ============================================================ */
+let data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let curTheme = 'noir';
+
+const $ = s => document.querySelector(s);
+function byId(id){ return document.getElementById(id); }
+
+/* ============================================================
+   编辑器渲染
+   ============================================================ */
+function field(label, path, opts){
+  opts = opts||{};
+  const val = getPath(data, path);
+  const id = 'f_'+path.replace(/[.\[]/g,'_');
+  let inner;
+  if(opts.type === 'textarea'){
+    inner = '<textarea id="'+id+'" data-path="'+path+'" rows="'+ (opts.rows||4) +'" oninput="setPath(this)">'+esc(val)+'</textarea>';
+  } else {
+    inner = '<input id="'+id+'" type="text" data-path="'+path+'" value="'+esc(val)+'" oninput="setPath(this)">';
+  }
+  return '<div class="field"><label>'+(opts.req?'<em>*</em> ':'')+label+'</label>'+inner+'</div>';
+}
+
+function getPath(obj, path){
+  return path.split('.').reduce((o,k)=> (o==null?o:o[k]), obj);
+}
+function setPathEl(obj, path, value){
+  const ks = path.split('.');
+  let o = obj;
+  for(let i=0;i<ks.length-1;i++) o = o[ks[i]];
+  o[ks[ks.length-1]] = value;
+}
+function setPath(el){
+  setPathEl(data, el.dataset.path, el.value);
+  scheduleRender();
+}
+
+function buildEditor(){
+  const e = byId('editor');
+  let html = '';
+
+  html += '<div class="section-head"><div class="idx">1</div><h3>基本信息</h3></div>';
+  html += '<div class="grid2">'
+    + field('年份', 'year', {req:true}) + field('年份中文', 'yearCn', {req:true})
+    + '</div>';
+  html += '<div class="grid2">'
+    + field('年度主题词', 'keyword', {req:true}) + field('英文标签', 'tagEn')
+    + '</div>';
+  html += field('主标题（换行即换行显示）', 'title', {req:true, type:'textarea', rows:2});
+  html += field('学院中文名', 'schoolZh');
+  html += field('学院英文名', 'schoolEn');
+
+  html += '<div class="section-head"><div class="idx">2</div><h3>开篇三段</h3><div class="spacer"></div></div>';
+  data.opening.forEach((p,i)=>{
+    html += field('第 '+(i+1)+' 段', 'opening.'+i, {type:'textarea', rows:4});
+  });
+
+  html += '<div class="section-head"><div class="idx">3</div><h3>数览 · 核心数据表</h3><div class="spacer"></div>'
+    + '<button class="mini-btn" onclick="addRow()">+ 加一行</button></div>';
+  html += field('表标题', 'dataview.heading');
+  data.dataview.rows.forEach((r,i)=>{
+    html += '<div class="row-edit">'
+      + '<input type="text" data-path="dataview.rows.'+i+'.v" value="'+esc(r.v)+'" placeholder="数值" oninput="setPath(this)">'
+      + '<input type="text" data-path="dataview.rows.'+i+'.item" value="'+esc(r.item)+'" placeholder="项目" oninput="setPath(this)">'
+      + '<input type="text" data-path="dataview.rows.'+i+'.note" value="'+esc(r.note)+'" placeholder="备注" oninput="setPath(this)">'
+      + '</div>'
+      + '<div style="text-align:right;margin:-4px 0 10px"><button class="mini-btn danger" onclick="delRow('+i+')">删除</button></div>';
+  });
+
+  html += '<div class="section-head"><div class="idx">4</div><h3>成果章节</h3><div class="spacer"></div>'
+    + '<button class="mini-btn" onclick="addChapter()">+ 加章节</button></div>';
+  data.chapters.forEach((ch,ci)=>{
+    html += '<div class="card">'
+      + '<div class="card-head"><span class="drag">≡</span><span class="no">'+cnNum(ci+2)+'</span>'
+      + '<b style="font-size:14px">章节 '+(ci+1)+'</b><div class="spacer"></div>'
+      + '<button class="mini-btn danger" onclick="delChapter('+ci+')">删除章节</button></div>'
+      + field('章节标题', 'chapters.'+ci+'.title', {req:true})
+      + field('章节导语', 'chapters.'+ci+'.intro', {type:'textarea', rows:3});
+    ch.items.forEach((it,ii)=>{
+      html += '<div class="item">'
+        + '<div class="item-head"><span style="color:#9aa1ad;font-size:12px">成果 '+(ii+1)+'</span><div class="spacer"></div>'
+        + '<button class="mini-btn danger" onclick="delItem('+ci+','+ii+')">删除</button></div>'
+        + field('小标题', 'chapters.'+ci+'.items.'+ii+'.title', {req:true})
+        + field('正文', 'chapters.'+ci+'.items.'+ii+'.body', {type:'textarea', rows:5})
+        + '<div class="field"><label>配图</label>'
+        +   '<div class="img-line">'
+        +     (it.image ? '<img class="thumb" src="'+esc(it.image)+'">' : '')
+        +     '<input type="text" data-path="chapters.'+ci+'.items.'+ii+'.image" value="'+esc(it.image)+'" placeholder="图片地址 / 上传后自动填入" oninput="setPath(this)">'
+        +     '<label class="mini-btn" style="cursor:pointer">上传<input type="file" accept="image/*" style="display:none" onchange="uploadImg(this,'+ci+','+ii+')"></label>'
+        +   '</div></div>'
+        + field('图注', 'chapters.'+ci+'.items.'+ii+'.caption')
+        + '</div>';
+    });
+    html += '<div style="text-align:right"><button class="mini-btn" onclick="addItem('+ci+')">+ 加成果</button></div>';
+    html += '</div>';
+  });
+
+  html += '<div class="section-head"><div class="idx">5</div><h3>结语</h3><div class="spacer"></div>'
+    + '<button class="mini-btn" onclick="addClosingPara()">+ 加段落</button></div>';
+  html += field('结语标题', 'closing.heading', {req:true});
+  data.closing.paragraphs.forEach((p,i)=>{
+    html += field('结语段落 '+(i+1), 'closing.paragraphs.'+i, {type:'textarea', rows:4});
+  });
+  html += field('收尾两行（换行分隔）', 'closing.ending', {type:'textarea', rows:2});
+
+  html += '<div class="foot-note"><b>使用说明</b><br>'
+    + '① 左侧填写/修改，右侧实时预览；② 顶部切换 4 套风格模板；③ 点「下载 HTML」得到独立网页文件，可发到手机/微信直接打开；'
+    + '④ 图片可「上传」本地照片（自动嵌入，便于单文件分享），演示数据用 media/ 文件夹的相对路径；'
+    + '⑤ 数据只存在当前页面内存中，<b>刷新会重置为示例</b>，请及时下载保存。</div>';
+
+  e.innerHTML = html;
+}
+
+/* ---- 数组操作 ---- */
+function addRow(){ data.dataview.rows.push({v:'', item:'', note:''}); rebuild(); }
+function delRow(i){ data.dataview.rows.splice(i,1); rebuild(); }
+function addChapter(){ data.chapters.push({title:'', intro:'', items:[{title:'',body:'',image:'',caption:''}]}); rebuild(); }
+function delChapter(i){ data.chapters.splice(i,1); rebuild(); }
+function addItem(ci){ data.chapters[ci].items.push({title:'',body:'',image:'',caption:''}); rebuild(); }
+function delItem(ci,ii){ data.chapters[ci].items.splice(ii,1); rebuild(); }
+function addClosingPara(){ data.closing.paragraphs.push(''); rebuild(); }
+
+function uploadImg(input, ci, ii){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    data.chapters[ci].items[ii].image = reader.result;
+    rebuild();
+  };
+  reader.readAsDataURL(f);
+}
+
+function rebuild(){ buildEditor(); renderPreview(); }
+
+/* ============================================================
+   预览 + 下载 + 复制
+   ============================================================ */
+let timer;
+function scheduleRender(){ clearTimeout(timer); timer = setTimeout(renderPreview, 220); }
+
+function renderPreview(){
+  byId('frame').srcdoc = renderAnnual(data, curTheme);
+  byId('curTplName').textContent = THEMES[curTheme].name + ' · ' + THEMES[curTheme].desc;
+}
+
+function buildTabs(){
+  const box = byId('tplTabs');
+  box.innerHTML = Object.keys(THEMES).map(id =>
+    '<button class="tpl-tab'+(id===curTheme?' active':'')+'" onclick="switchTheme(\''+id+'\')">'+THEMES[id].name+'</button>'
+  ).join('');
+}
+function switchTheme(id){
+  curTheme = id;
+  buildTabs();
+  renderPreview();
+}
+
+function downloadHTML(){
+  const html = renderAnnual(data, curTheme);
+  const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = data.year + '国际工商学院年度盘点.html';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+}
+
+function copyHTML(){
+  const html = renderAnnual(data, curTheme);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(html).then(()=> toast('已复制 HTML 代码'));
+  } else {
+    toast('复制失败，请用「下载 HTML」');
+  }
+}
+
+function toast(msg){
+  let t = byId('toast');
+  if(!t){ t = document.createElement('div'); t.id='toast';
+    t.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#0b1220;color:#fff;padding:11px 20px;border-radius:10px;font-size:14px;z-index:999;box-shadow:0 8px 30px rgba(0,0,0,.3)';
+    document.body.appendChild(t); }
+  t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(t._h); t._h = setTimeout(()=>{ t.style.opacity = 0; }, 1800);
+}
+
+/* ============================================================
+   初始化
+   ============================================================ */
+buildTabs();
+buildEditor();
+renderPreview();
+</script>
+</body>
+</html>
